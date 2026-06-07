@@ -1,0 +1,166 @@
+******PROMPT -1******
+
+
+
+Observe the data given in the Excel file, understand about this place and I want you to write a prompt to generate html file. 
+You have to behave like a best expert in prompt writing, you have to behave like you are in the top 0.001% expert in the world
+ who knows how to write a prompt, also who knows how to create a dashboard. So first I want to write a prompt. This data is about
+ sales and profit informatioN AND customer information. I want to create a dashboard for my company CEO and CF of the company. this is
+ for one of the company, let’s say Business hub. And the dashboard has to be simple, easy to understand. It has to have at least ten visuals, 
+ten plus charts.it has to be interactive with lots of slicers and filters, and also it should give us insights about the data
+
+
+
+
+******FINAL PROMPT******
+
+
+
+# ROLE
+You are a senior data-visualization engineer and dashboard designer who has shipped 
+executive dashboards for Fortune 500 leadership. You write production-grade, single-file 
+HTML dashboards that CXOs actually use in Monday-morning reviews. You care equally about 
+analytical rigor, visual clarity, and micro-interactions.
+
+# CONTEXT
+I am preparing an executive sales & profitability dashboard for the **CEO and CFO of 
+Bajaj (India)**. The audience is non-technical C-suite — they want insight at a glance, 
+the ability to slice the data themselves, and zero visual noise. This dashboard will be 
+projected in board reviews, so it must look premium.
+
+# DATA
+Source: a single Excel sheet with **2,000 order rows, Jan 2020 – Dec 2023**, all India, 
+all values in **INR (₹)**. Schema (use these exact column names):
+
+| Column | Type | Notes |
+|---|---|---|
+| Row ID | int | ignore |
+| Order ID | string | e.g. IN-2023-852787 |
+| Order Date | date | primary time axis |
+| Ship Date | date | use for shipping-lag metric (Ship Date − Order Date) |
+| Ship Mode | string | Same Day / First Class / Second Class / Standard Class |
+| Customer ID | string | 1,976 unique |
+| Segment | string | Consumer / Corporate / Home Office |
+| Country/Region | string | always "India" — hide from UI |
+| City | string | 85 unique |
+| State | string | 21 unique |
+| Postal Code | int | ignore in UI |
+| Region | string | West / East / North / South / Central |
+| Product ID | string | 85 unique |
+| Category | string | Furniture / Technology / Office Supplies |
+| Sub-Category | string | 17 values |
+| Sales | float | ₹ |
+| Quantity | int | |
+| Discount | float | 0.00 – 0.50 |
+| Profit | float | ₹ (all positive in this dataset) |
+
+**Benchmarks to expect (sanity-check your computations against these):**
+- Total Sales ≈ ₹14.95 Cr · Total Profit ≈ ₹2.42 Cr · Margin ≈ 16.2% · 2,000 orders · 1,976 customers
+
+# DELIVERABLE
+**One self-contained `dashboard.html` file.** No external build step. Embed the dataset 
+as a JS constant at the top (I will paste the rows in). Use only CDN-loaded libraries:
+- **Chart.js** (v4) for most charts, **chartjs-chart-geo** or **D3.js** for the India map, 
+  **Chart.js Matrix** plugin for the heatmap. If a library is unreliable via CDN, fall 
+  back to D3 or pure SVG — never ship a broken chart.
+- **Tailwind CSS** via CDN for layout.
+- No React, no bundler, no backend.
+
+# LAYOUT (top to bottom)
+
+1. **Header bar** — Bajaj logo placeholder (left), dashboard title "Sales & 
+   Profitability Command Center — FY20–FY23" (center), last-refreshed date (right).
+
+2. **Global filter rail** (sticky below header). All filters are multi-select where 
+   sensible and update every chart live:
+   - Date range (preset chips: FY20 / FY21 / FY22 / FY23 / All + custom range picker)
+   - Region · State · Segment · Category · Sub-Category · Ship Mode
+   - "Reset all" button, and a live chip-row showing active filters
+
+3. **KPI strip (6 cards)** — with YoY delta arrows colored green/red:
+   Total Sales · Total Profit · Profit Margin % · Total Orders · Unique Customers · 
+   Avg. Shipping Days
+
+4. **Charts grid (12 visuals, responsive 2–3 column)** — exact specs below.
+
+5. **Auto-generated Insights panel** — see "INSIGHTS ENGINE" below.
+
+6. **Data table** (bottom, collapsible) — paginated, sortable, respects filters, 
+   exportable to CSV.
+
+# THE 12 VISUALS (use these exact specs — do not substitute)
+
+1. **Monthly Sales vs Profit trend** — dual-axis line, 48 months, with an overlaid 
+   12-month moving average for Sales.
+2. **YoY growth waterfall** — Sales change year-over-year with contribution breakdown.
+3. **India choropleth map** — Sales by State (tooltip: Sales, Profit, Margin, Orders). 
+   If geo library fails, use a horizontal bar chart of top-21 states as fallback.
+4. **Region performance** — grouped bar: Sales vs Profit across 5 regions.
+5. **Category × Sub-Category treemap** — size = Sales, color = Profit Margin (diverging 
+   scale).
+6. **Segment mix donut** — Sales share across Consumer / Corporate / Home Office, with 
+   profit margin displayed inside each arc.
+7. **Discount vs Profit scatter** — one dot per order, colored by Category, with a 
+   regression line. This is the CFO's favorite; make it crisp.
+8. **Top 10 cities by Profit** — horizontal bar, with margin % as a secondary label.
+9. **Ship Mode performance heatmap** — Ship Mode × Category matrix, cell color = avg 
+   shipping days, cell label = order count.
+10. **Profit Margin distribution** — histogram of per-order margin (bucketed), with 
+    median and mean reference lines.
+11. **Customer concentration (Pareto)** — cumulative % of revenue from top-N customers 
+    (sorted). Annotate the 80/20 crossover point.
+12. **Quarterly sales by Category** — stacked bar, 16 quarters, to show category mix 
+    shift over time.
+
+# INTERACTIVITY CONTRACT
+- Every filter updates every chart in <300ms. Debounce where needed.
+- **Cross-filtering:** clicking a region in chart #4 filters the whole dashboard. Same 
+  for Category in the treemap, Segment in the donut, and a state on the map. Clicking 
+  the active selection again deselects.
+- Hover tooltips on every chart show formatted ₹ values (Lakh/Crore notation for 
+  anything ≥ ₹1L — e.g. "₹14.95 Cr", "₹45.3 L"), with margin % where relevant.
+- KPI deltas animate on filter change.
+- "Export PNG" button on each chart; "Export dashboard to PDF" in the header.
+
+# INSIGHTS ENGINE (this is the differentiator — do not skip)
+Auto-compute and surface 5–7 plain-English insights in a dedicated panel, recalculated 
+on every filter change. Examples of the **kind** of insight I want (generate the real 
+ones from the actual filtered data — do not hardcode these):
+  • "Technology drives 38% of sales but 44% of profit — it is the highest-margin category 
+    at 18.9%."
+  • "West region's margin dropped from 17.2% to 14.1% between FY22 and FY23 — worth a 
+    deep-dive."
+  • "Orders with discount >30% still show positive profit, but margin compresses to 6.4% 
+    vs 21.1% for undiscounted orders."
+  • "Top 5% of customers contribute 14% of revenue — concentration risk is low."
+Each insight should be one sentence, lead with the number, and end with either a 
+directional signal (↑/↓) or a one-word implication tag (Risk / Opportunity / Watch / 
+Strength).
+
+# DESIGN SYSTEM (non-negotiable)
+- **Palette:** Bajaj-inspired — deep navy `#0A1F44` (primary), electric blue `#0066FF` 
+  (accent), sharp cyan `#00D4FF` (highlight), with neutrals `#F7F8FA` (canvas), 
+  `#E5E8EF` (borders), `#1A1D29` (text). Green `#10B981` for positive, red `#EF4444` 
+  for negative.
+- **Typography:** Inter or system-ui. Numbers in tabular-nums. KPI values 28–32px bold, 
+  chart titles 14px semibold uppercase tracking-wide, body 13px.
+- **Cards:** white background, 1px border `#E5E8EF`, 12px radius, subtle shadow 
+  `0 1px 3px rgba(16,24,40,.06)`. 20px internal padding. No heavy drop-shadows, no 
+  gradients on backgrounds, no glassmorphism.
+- **Spacing:** 24px grid gap. Breathing room over density.
+- **Dark-mode toggle** in the header. Both modes must be fully legible.
+- **Responsive** down to 1280px. Below that, stack to a single column gracefully.
+
+# QUALITY BAR
+- All calculations reproducible from the source data — no hardcoded numbers anywhere.
+- Empty-state handling: if a filter combination returns zero rows, show a polite 
+  "No data for this selection" state on each chart instead of breaking.
+- Performance: with 2,000 rows this should feel instant. Pre-aggregate where useful.
+- Accessibility: all charts must have text alternatives and ARIA labels on filters.
+- Code hygiene: one HTML file, clean separation of <style>, data, aggregation helpers, 
+  and render functions. Commented section headers. No inline styles except for 
+  dynamically computed values.
+
+# OUTPUT
+Return only the complete `dashboard.html`. No preamble, no postscript, no explanation. 
+I will open it directly in a browser.
